@@ -1,0 +1,183 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NEXORA GIFT</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#080e1c;color:white;font-family:Arial,sans-serif}
+header{padding:22px;background:#101b32;text-align:center;font-size:25px;font-weight:bold;color:#49baff}
+main{max-width:500px;margin:auto;padding:16px}
+.card{background:#121f38;border:1px solid #263d60;border-radius:16px;padding:18px;margin:14px 0}
+.balance{font-size:23px;color:#42e5a5}
+.multiplier{font-size:54px;text-align:center;font-weight:bold;margin:25px 0;color:#49baff}
+button{border:0;border-radius:12px;padding:15px;background:#2789ff;color:white;font-size:16px;font-weight:bold;width:100%;margin-top:10px}
+button:disabled{opacity:.5}
+input{width:100%;padding:14px;border-radius:10px;border:1px solid #345;background:#091326;color:white;margin-top:10px;font-size:17px}
+nav{display:flex;gap:8px}
+nav button{background:#1b3152}
+.small{color:#9aacc8;text-align:center}
+</style>
+</head>
+<body>
+<header>NEXORA GIFT</header>
+<main>
+<div class="card">
+<div>Твой баланс</div>
+<div class="balance"><span id="balance">1000</span> GRAM</div>
+</div>
+
+<nav>
+<button onclick="show('crash')">CRASH</button>
+<button onclick="show('pvp')">PVP</button>
+</nav>
+
+<section id="crash">
+<div class="card">
+<h2>🚀 CRASH</h2>
+<div class="small" id="status">Новый раунд через 15 секунд</div>
+<div class="multiplier" id="multi">1.00x</div>
+<label>Ставка GRAM</label>
+<input id="bet" type="number" value="50" min="1">
+<button id="play" onclick="placeBet()">Сделать ставку</button>
+<button id="cash" onclick="cashout()" disabled>Забрать выигрыш</button>
+<p class="small" id="result">Ожидание раунда</p>
+</div>
+<div class="card">
+<h3>История раундов</h3>
+<div id="history">Пока нет раундов</div>
+</div>
+</section>
+
+<section id="pvp" style="display:none">
+<div class="card">
+<h2>⚔️ PVP</h2>
+<p>Демо-режим. Сражения с другими игроками пока не подключены.</p>
+<button onclick="alert('Мультиплеер пока находится в разработке')">Найти соперника</button>
+</div>
+</section>
+
+<p class="small">NEXORA GIFT · Демонстрационная игра · Виртуальные GRAM</p>
+</main>
+
+<script>
+let balance=1000;
+let bet=0;
+let active=false;
+let playing=false;
+let mult=1;
+let crashAt=1.5;
+let timer=null;
+let history=[];
+
+const $=id=>document.getElementById(id);
+
+function update(){
+ $('balance').textContent=balance.toFixed(2);
+}
+
+function show(page){
+ $('crash').style.display=page==='crash'?'block':'none';
+ $('pvp').style.display=page==='pvp'?'block':'none';
+}
+
+function placeBet(){
+ if(active||playing||bet>0)return;
+
+ let amount=Number($('bet').value);
+
+ if(!Number.isFinite(amount)||amount<=0||amount>balance){
+  $('result').textContent='Недостаточно GRAM или неверная ставка';
+  return;
+ }
+
+ bet=amount;
+ balance-=bet;
+ update();
+
+ $('result').textContent='Ставка принята! Жди начала раунда.';
+ $('play').disabled=true;
+}
+
+function cashout(){
+ if(!playing)return;
+
+ let win=bet*mult;
+ balance+=win;
+ update();
+
+ playing=false;
+ active=false;
+ bet=0;
+
+ $('cash').disabled=true;
+ $('result').textContent='Ты забрал '+win.toFixed(2)+' GRAM';
+}
+
+function round(){
+ active=true;
+ playing=false;
+ mult=1;
+ crashAt=1.15+Math.random()*3.5;
+
+ $('multi').textContent='1.00x';
+ $('status').textContent='Раунд начался!';
+ $('play').disabled=true;
+
+ if(bet>0){
+  playing=true;
+  $('cash').disabled=false;
+ }
+
+ timer=setInterval(()=>{
+  mult+=0.01;
+  $('multi').textContent=mult.toFixed(2)+'x';
+
+  if(mult>=crashAt){
+   clearInterval(timer);
+
+   playing=false;
+   active=false;
+   $('cash').disabled=true;
+   $('status').textContent='💥 CRASH!';
+
+   if(bet>0){
+    $('result').textContent='Ставка проиграла';
+    bet=0;
+   }else{
+    $('result').textContent='Раунд завершён';
+   }
+
+   history.unshift(crashAt.toFixed(2)+'x');
+   history=history.slice(0,20);
+   $('history').textContent=history.join(' · ');
+
+   setTimeout(countdown,2500);
+  }
+ },50);
+}
+
+function countdown(){
+ let seconds=15;
+
+ $('status').textContent='Новый раунд через '+seconds+' секунд';
+ $('multi').textContent='1.00x';
+ $('play').disabled=false;
+
+ let count=setInterval(()=>{
+  seconds--;
+  $('status').textContent='Новый раунд через '+seconds+' секунд';
+
+  if(seconds<=0){
+   clearInterval(count);
+   round();
+  }
+ },1000);
+}
+
+countdown();
+</script>
+</body>
+</html>
